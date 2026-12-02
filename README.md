@@ -164,7 +164,9 @@ regression, weak assembly, metrics, and reproducibility.
 - Non-negative-diffusion projection variants are reported explicitly and are
   not silent rollout repairs.
 - Monte Carlo realization `r` uses the noise seed `seed_start + r` (1000 for
-  Burgers, 3000 for vorticity); single-realization experiments use seed 777.
+  Burgers, 3000 for vorticity). Single-realization Burgers experiments use
+  seed 777, except the non-ideal observation models and the cost diagnostics
+  (seed 1000); the single-realization vorticity test uses seed 2026.
 - Random seeds and resolved configurations are stored with each run.
 - Generated results and figures are reproducible from the scripts and configs.
 - Generated outputs are ignored by git; keep permanent numerical artifacts in

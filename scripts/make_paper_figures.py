@@ -543,21 +543,28 @@ def fig10_noise_models_rollout(R: Path, out: Path) -> None:
 
 
 # ----------------------------------------------------------------------------- Fig. 11
-COST_TABLE = pd.DataFrame(  # measured values reported in the cost table of the article
-    {"method": ["strong\nSTLSQ", "weak\n$M=80$", "weak\n$M=140$"],
-     "assembly": [0.014, 0.115, 0.205], "fit": [0.017, 7.46e-4, 7.27e-4]}
-)
+COST_METHODS = {"strong_stlsq": "strong\nSTLSQ", "weak_stlsq_M_80": "weak\n$M=80$",
+                "weak_stlsq_M_140": "weak\n$M=140$"}
+
+
+def cost_table(R: Path) -> pd.DataFrame:
+    """Assembly and sparse-fit times of the cost-scaling experiment (Table 11)."""
+    t = pd.read_csv(R / "burgers_cost_scaling" / "runtimes.csv").set_index("method")
+    t = t.loc[list(COST_METHODS)]
+    return pd.DataFrame({"method": list(COST_METHODS.values()),
+                         "assembly": t.runtime_assembly_sec.values, "fit": t.runtime_fit_sec.values})
 
 
 def fig11_cost_admissibility(R: Path, out: Path) -> None:
     fig, (a0, a1) = plt.subplots(1, 2, figsize=(WIDTH, 2.3), layout="constrained")
+    cost = cost_table(R)
     pos = np.arange(3)
     w = 0.36
-    a0.bar(pos - w / 2, COST_TABLE.assembly, w, color=C_ORANGE, label="assembly")
-    a0.bar(pos + w / 2, COST_TABLE.fit, w, color=C_GREEN, label="sparse fit")
+    a0.bar(pos - w / 2, cost.assembly, w, color=C_ORANGE, label="assembly")
+    a0.bar(pos + w / 2, cost.fit, w, color=C_GREEN, label="sparse fit")
     a0.set_yscale("log")
     a0.set_ylim(3e-4, 1)
-    a0.set_xticks(pos, COST_TABLE.method)
+    a0.set_xticks(pos, cost.method)
     a0.set_ylabel("time (s)")
     a0.grid(axis="x", visible=False)
     a0.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, handlelength=1.2, columnspacing=1.2)
