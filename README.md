@@ -6,8 +6,8 @@ convective-diffusive benchmark systems.
 
 This repository contains the code supporting the article:
 
-> Computational Model Discovery for Noisy Convective-Diffusive Systems:
-> Weak Variational SINDy with Physically Constrained Sparse Libraries
+> Weak Variational Sparse Identification over an Admissible Operator Space
+> for Noise-Robust Discovery of Convective-Diffusive PDEs
 
 The article studies equation discovery as a computational inverse problem:
 instead of differentiating noisy measurements directly, the weak formulation
@@ -37,7 +37,7 @@ The repository currently supports:
 - Realistic noise stress tests, including correlated, heteroscedastic,
   impulsive, and missing-data perturbations.
 - Enlarged-library support recovery diagnostics.
-- Declared positive-diffusion projection diagnostics for admissibility checks.
+- Declared non-negative-diffusion projection diagnostics for admissibility checks.
 - Out-of-sample rollout and runtime/cost diagnostics.
 - Periodic 2D vorticity identification as a controlled incompressible-flow
   stress test.
