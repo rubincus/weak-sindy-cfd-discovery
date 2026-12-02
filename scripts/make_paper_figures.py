@@ -4,8 +4,11 @@ Run the experiment configurations first (see README), then:
 
     python scripts/make_paper_figures.py --results results --out results/paper_figures
 
-Each figure is written as a vector PDF sized for the 5-inch text width of the
-journal template, so that fonts appear at 7.5-9 pt in print.
+Each figure is written as a vector PDF whose width equals the 5-inch text width
+of the journal template (3.1 inches for the POD portrait), so that it is printed
+at its natural size: Computer Modern, the typeface of the text, at 9 pt for axis
+labels and titles, 8 pt for tick labels and legends, and 7.5 pt or more for
+annotations.
 """
 
 from __future__ import annotations
@@ -47,18 +50,25 @@ C_PURPLE = "#CC79A7"
 C_ORANGE = "#E69F00"
 TERMS = [r"$1$", r"$u$", r"$u^2$", r"$u_x$", r"$uu_x$", r"$u_{xx}$"]
 XI_STAR = np.array([0.0, 0.0, 0.0, 0.0, -1.0, 0.075])
+# Noise levels of the single-realization sweep; "0" instead of "0.00" keeps the
+# first two tick labels apart.
+SWEEP_TICKS = ([0, 0.01, 0.03, 0.05, 0.08], [r"$0$", r"$0.01$", r"$0.03$", r"$0.05$", r"$0.08$"])
 
 plt.rcParams.update(
     {
+        # Computer Modern, the typeface of the manuscript text, for text and
+        # mathematics alike; tick labels go through mathtext so that the
+        # minus sign is typeset correctly.
         "font.family": "serif",
-        "font.serif": ["STIXGeneral", "Times New Roman", "DejaVu Serif"],
-        "mathtext.fontset": "stix",
-        "font.size": 8,
-        "axes.labelsize": 8.5,
-        "axes.titlesize": 8.5,
-        "xtick.labelsize": 7.5,
-        "ytick.labelsize": 7.5,
-        "legend.fontsize": 7.5,
+        "font.serif": ["cmr10"],
+        "mathtext.fontset": "cm",
+        "axes.formatter.use_mathtext": True,
+        "font.size": 9,
+        "axes.labelsize": 9,
+        "axes.titlesize": 9,
+        "xtick.labelsize": 8,
+        "ytick.labelsize": 8,
+        "legend.fontsize": 8,
         "axes.linewidth": 0.6,
         "lines.linewidth": 1.2,
         "lines.markersize": 4,
@@ -81,8 +91,8 @@ plt.rcParams.update(
 
 
 def panel(ax, label: str, x: float = -0.16, y: float = 1.03) -> None:
-    """Write a bold panel label."""
-    ax.text(x, y, label, transform=ax.transAxes, fontweight="bold", fontsize=9, va="bottom", ha="left")
+    """Write a panel label."""
+    ax.text(x, y, label, transform=ax.transAxes, fontsize=9.5, va="bottom", ha="left")
 
 
 def save(fig, out: Path, name: str) -> None:
@@ -150,11 +160,12 @@ def fig01_fields(R: Path, out: Path) -> None:
 def fig02_test_functions(out: Path) -> None:
     ax_, at_ = 0.90, 0.22
     s = np.linspace(-1.35 * ax_, 1.35 * ax_, 1601)
-    fams = [("compact_cosine", r"raised cosine $\frac{1}{2}[1+\cos(\pi s/a)]$", C_WEAK, "-"),
-            ("poly_bump", r"polynomial $(1-s^2/a^2)^4$", C_GREEN, "--"),
-            ("exp_bump", r"$C^\infty$ bump $e^{\,1-1/(1-s^2/a^2)}$", C_PURPLE, ":")]
-    fig = plt.figure(figsize=(WIDTH, 3.55))
-    gs = fig.add_gridspec(2, 2, height_ratios=[1.0, 1.15], hspace=0.55, wspace=0.28)
+    # The three kernels are defined in the text; the legend names them only.
+    fams = [("compact_cosine", "raised cosine", C_WEAK, "-"),
+            ("poly_bump", "polynomial", C_GREEN, "--"),
+            ("exp_bump", r"$C^\infty$ bump", C_PURPLE, ":")]
+    fig = plt.figure(figsize=(WIDTH, 3.55), layout="constrained")
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.0, 1.15])
     a0 = fig.add_subplot(gs[0, 0])
     a1 = fig.add_subplot(gs[0, 1])
     a2 = fig.add_subplot(gs[1, :])
@@ -169,8 +180,13 @@ def fig02_test_functions(out: Path) -> None:
         a.set_xlabel(r"$s/a$")
         a.set_xlim(-1.35, 1.35)
     a0.set_ylabel(r"$\phi_a(s)$")
-    a0.text(0.0, 0.08, r"$\mathrm{supp}\,\phi_a=[-a,a]$", ha="center", fontsize=7.5)
-    a0.legend(loc="upper center", bbox_to_anchor=(1.10, 1.42), ncol=3, fontsize=7, handlelength=2.2, columnspacing=1.0)
+    # The support is marked below the zero line, where no curve is drawn.
+    a0.set_ylim(-0.40, 1.10)
+    a0.set_yticks([0, 0.5, 1])
+    a0.annotate("", xy=(-1, -0.28), xytext=(1, -0.28),
+                arrowprops=dict(arrowstyle="<->", lw=0.6, color="0.2", shrinkA=0, shrinkB=0))
+    a0.text(0.0, -0.13, r"$\mathrm{supp}\,\phi_a=[-a,a]$", ha="center", va="center", fontsize=8)
+    fig.legend(loc="outside upper center", ncol=3, handlelength=2.4, columnspacing=2.0)
     a1.set_ylabel(r"normalized $\phi_a''(s)$")
     panel(a0, "(a)")
     panel(a1, "(b)")
@@ -192,7 +208,7 @@ def fig02_test_functions(out: Path) -> None:
     a2.plot(Xc.ravel(), Tc.ravel(), "o", ms=2.2, color="0.25", zorder=3)
     a2.plot(xc[m_x], tc[m_t], "o", ms=3.5, color=C_WEAK, zorder=4)
     a2.annotate(r"$\mathrm{supp}\,\psi_m=[x_m-a_x,\,x_m+a_x]\times[t_m-a_t,\,t_m+a_t]$",
-                xy=(xc[m_x] + ax_, tc[m_t] + at_), xytext=(xc[m_x] - 0.25, 1.085), fontsize=7.5, va="center",
+                xy=(xc[m_x] + ax_, tc[m_t] + at_), xytext=(xc[m_x] - 0.25, 1.085), fontsize=8, va="center",
                 arrowprops=dict(arrowstyle="-", lw=0.6, color="0.2"))
     a2.set_xlim(0, L)
     a2.set_ylim(0, T)
@@ -208,7 +224,8 @@ def fig02_test_functions(out: Path) -> None:
 def fig03_coefficients_support(R: Path, out: Path) -> None:
     c = coefficients(R, "burgers_noise_sweep")
     cols = ["coef_1", "coef_u", "coef_u2", "coef_ux", "coef_uux", "coef_uxx"]
-    fig, (a0, a1) = plt.subplots(1, 2, figsize=(WIDTH, 2.25), gridspec_kw={"width_ratios": [1.15, 1.0], "wspace": 0.38})
+    fig, (a0, a1) = plt.subplots(1, 2, figsize=(WIDTH, 2.3), layout="constrained",
+                                 gridspec_kw={"width_ratios": [1.1, 1.0]})
     sel = c[np.isclose(c.sigma, 0.05)]
     strong = sel[sel.method == "strong_stlsq"][cols].values[0]
     weak = sel[sel.method == "weak_stlsq"][cols].values[0]
@@ -243,10 +260,10 @@ def fig03_coefficients_support(R: Path, out: Path) -> None:
     a1.set_xlim(0, 6)
     a1.set_ylim(0, len(rows))
     a1.set_xticks(np.arange(6) + 0.5, TERMS)
-    a1.set_yticks(np.arange(len(rows)) + 0.5, [r[0] for r in rows][::-1], fontsize=7)
+    a1.set_yticks(np.arange(len(rows)) + 0.5, [r[0] for r in rows][::-1])
     a1.tick_params(length=0)
     a1.grid(False)
-    a1.set_title("selected terms (true support framed)", pad=3)
+    a1.set_title("selected terms", pad=3)
     panel(a1, "(b)", x=-0.42)
     save(fig, out, "fig03_coefficients_support")
 
@@ -267,7 +284,7 @@ def fig04_error_rollout(R: Path, out: Path) -> None:
     a1.set_ylabel(r"rollout RMSE, $t\in[0,1.2]$")
     for a, lab in [(a0, "(a)"), (a1, "(b)")]:
         a.set_xlabel(r"noise level $\sigma$")
-        a.set_xticks([0, 0.01, 0.03, 0.05, 0.08])
+        a.set_xticks(*SWEEP_TICKS)
         a.legend(loc="lower right")
         panel(a, lab, x=-0.22)
     save(fig, out, "fig04_error_rollout_vs_noise")
@@ -287,14 +304,24 @@ def fig05_residual_conditioning(R: Path, out: Path) -> None:
     a1.set_ylim(0.7, 3000)
     for a, lab in [(a0, "(a)"), (a1, "(b)")]:
         a.set_xlabel(r"noise level $\sigma$")
-        a.set_xticks([0, 0.01, 0.03, 0.05, 0.08])
+        a.set_xticks(*SWEEP_TICKS)
         panel(a, lab, x=-0.22)
     a0.legend(loc="lower right")
-    a1.legend(loc="upper center", ncol=2, fontsize=7, columnspacing=0.8, handlelength=1.8)
+    a1.legend(loc="upper center", ncol=2, columnspacing=0.8, handlelength=1.8)
     save(fig, out, "fig05_residual_conditioning")
 
 
 # ----------------------------------------------------------------------------- Fig. 6
+def corr_label(v: float) -> str:
+    """Correlation without the leading zero (".75", "-.37"), as is usual for
+    quantities bounded by one; this keeps neighbouring cells apart. The digits
+    are plain text, since mathtext spaces a period that does not follow a
+    digit; only the minus sign is typeset in math mode."""
+    a = abs(v)
+    body = f"{a:.2f}" if round(a, 2) >= 1 else f"{a:.2f}"[1:]
+    return (r"$-$" if v < 0 else "") + body
+
+
 def fig06_correlation(R: Path, out: Path) -> None:
     cfg, spec, lib, methods = burgers_setup()
     U0 = np.load(R / "burgers_noise_sweep" / "clean_solution.npz", allow_pickle=True)["U_clean"]
@@ -318,17 +345,18 @@ def fig06_correlation(R: Path, out: Path) -> None:
         for i in range(5):
             for j in range(i + 1):
                 v = 0.0 if abs(C[i, j]) < 0.005 else C[i, j]
-                ax.text(j, i, f"{v:.2f}".replace("-", "−"), ha="center", va="center",
-                        fontsize=7, color="white" if abs(v) > 0.6 else "black")
-        ax.set_xticks(range(5), TERMS[:-1], fontsize=7.5)
-        ax.set_yticks(range(5), TERMS[1:] if k == 0 else [], fontsize=7.5)
+                ax.text(j, i, corr_label(v), ha="center", va="center",
+                        fontsize=7.5, color="white" if abs(v) > 0.6 else "black")
+        ax.set_xticks(range(5), TERMS[:-1], fontsize=8)
+        ax.set_yticks(range(5), TERMS[1:] if k == 0 else [], fontsize=8)
         for s in ("top", "right"):
             ax.spines[s].set_visible(False)
         ax.tick_params(length=0)
         ax.grid(False)
         ax.set_title(title, pad=3)
         panel(ax, f"({'abc'[k]})", x=-0.3 if k == 0 else -0.08)
-    fig.colorbar(im, ax=axes, shrink=0.85, pad=0.015, label=r"$\rho_{jk}$")
+    cb = fig.colorbar(im, ax=axes, shrink=0.85, pad=0.015, label=r"$\rho_{jk}$")
+    cb.set_ticks([-1, -0.5, 0, 0.5, 1], labels=[r"$-$1", r"$-$.5", "0", ".5", "1"])
     save(fig, out, "fig06_library_correlation")
 
 
@@ -358,7 +386,7 @@ def fig07_monte_carlo(R: Path, out: Path) -> None:
         a.axvspan(0.095, 1.05, color="0.9", lw=0, zorder=0)
         a.set_xlabel(r"noise level $\sigma$")
         a.set_xlim(0.0085, 1.15)
-    a0.text(0.32, 1.5e-3, r"$\sigma>0.08$", ha="center", fontsize=7, color="0.35")
+    a0.text(0.32, 1.5e-3, r"$\sigma>0.08$", ha="center", fontsize=7.5, color="0.35")
     a0.set_ylabel(r"$E_\xi$ (median, IQR band)")
     a0.set_ylim(1e-3, 2)
     a1.set_ylabel("exact support recovery (%)")
@@ -414,7 +442,7 @@ def fig08_sensitivity(R: Path, out: Path) -> None:
     a0.set_xlabel(r"sparsity threshold $\lambda$")
     a0.set_ylabel(r"$E_\xi$ at $\sigma=0.05$")
     a0.set_ylim(2e-3, 2)
-    a0.legend(loc="lower right")
+    a0.legend(loc="center left")
     for key, col, mk, lab in [("ax", C_WEAK, "o", r"$a_x=c\,a_x^0$"), ("at", C_GREEN, "^", r"$a_t=c\,a_t^0$")]:
         g = d[d.study == key]
         a1.semilogy(g.value, g.E_xi, marker=mk, color=col, label=lab)
@@ -456,7 +484,7 @@ def fig09_baselines(R: Path, out: Path) -> None:
     ax.set_xlabel(r"relative coefficient error $E_\xi$ (log scale), $\sigma=0.05$")
     ax.grid(axis="y", visible=False)
     for yi, e, f1 in zip(y, m.E_xi.values, m.support_f1.values):
-        ax.text(e * 1.12, yi, rf"$F_1={f1:.2f}$", va="center", fontsize=7)
+        ax.text(e * 1.12, yi, rf"$F_1={f1:.2f}$", va="center", fontsize=7.5)
     from matplotlib.patches import Patch
 
     ax.legend(handles=[Patch(color=C_STRONG, label="strong form"), Patch(color=C_WEAK, label="weak form")],
@@ -478,7 +506,8 @@ NOISE_LABELS = {
 
 def fig10_noise_models_rollout(R: Path, out: Path) -> None:
     m = metrics(R, "burgers_noise_realistic")
-    fig, (a0, a1) = plt.subplots(1, 2, figsize=(WIDTH, 2.35), gridspec_kw={"width_ratios": [1.25, 1.0], "wspace": 0.62})
+    fig, (a0, a1) = plt.subplots(1, 2, figsize=(WIDTH, 2.35), layout="constrained",
+                                 gridspec_kw={"width_ratios": [1.25, 1.0]})
     keys = list(NOISE_LABELS)
     y = np.arange(len(keys))[::-1]
     h = 0.36
@@ -490,7 +519,7 @@ def fig10_noise_models_rollout(R: Path, out: Path) -> None:
     a0.set_yticks(y, [NOISE_LABELS[k] for k in keys])
     a0.set_xlabel(r"$E_\xi$ (log scale)")
     a0.grid(axis="y", visible=False)
-    a0.legend(loc="lower center", bbox_to_anchor=(0.45, 1.0), ncol=2, fontsize=7, handlelength=1.2, columnspacing=0.9)
+    a0.legend(loc="lower center", bbox_to_anchor=(0.45, 1.0), ncol=2, handlelength=1.2, columnspacing=0.9)
     panel(a0, "(a)", x=-0.62, y=1.1)
 
     for meth, col, lab in [("weak_stlsq", C_WEAK, "weak STLSQ"), ("strong_savgol_stlsq", C_STRONG, "strong + S-G")]:
@@ -501,14 +530,14 @@ def fig10_noise_models_rollout(R: Path, out: Path) -> None:
         if not ok.all():
             tb = t[ok][-1]
             a1.plot(tb, min(err[ok][-1], 30), "x", color=col, ms=6, mew=1.4)
-            a1.text(tb - 0.12, 4.0, f"blow-up\nat $t={tb:.2f}$", fontsize=7, color=col, ha="right", va="center")
+            a1.text(tb - 0.12, 4.0, f"blow-up\nat $t={tb:.2f}$", fontsize=7.5, color=col, ha="right", va="center")
     a1.axvspan(0, 1.2, color="0.88", lw=0, zorder=0)
-    a1.text(0.6, 15, "fit window", ha="center", va="center", fontsize=7, color="0.3")
+    a1.text(0.6, 12, "fit\nwindow", ha="center", va="center", fontsize=7.5, color="0.3", linespacing=1.0)
     a1.set_xlim(0, 3)
     a1.set_ylim(1e-4, 5e1)
     a1.set_xlabel(r"$t$")
     a1.set_ylabel(r"RMSE$(t)$ of the rollout")
-    a1.legend(loc="lower right", fontsize=7, handlelength=1.4, borderaxespad=0.3)
+    a1.legend(loc="lower right", handlelength=1.4, borderaxespad=0.3)
     panel(a1, "(b)", x=-0.3, y=1.1)
     save(fig, out, "fig10_noise_models_rollout")
 
@@ -521,7 +550,7 @@ COST_TABLE = pd.DataFrame(  # measured values reported in the cost table of the 
 
 
 def fig11_cost_admissibility(R: Path, out: Path) -> None:
-    fig, (a0, a1) = plt.subplots(1, 2, figsize=(WIDTH, 2.15), gridspec_kw={"wspace": 0.4})
+    fig, (a0, a1) = plt.subplots(1, 2, figsize=(WIDTH, 2.3), layout="constrained")
     pos = np.arange(3)
     w = 0.36
     a0.bar(pos - w / 2, COST_TABLE.assembly, w, color=C_ORANGE, label="assembly")
@@ -531,25 +560,27 @@ def fig11_cost_admissibility(R: Path, out: Path) -> None:
     a0.set_xticks(pos, COST_TABLE.method)
     a0.set_ylabel("time (s)")
     a0.grid(axis="x", visible=False)
-    a0.legend(loc="upper left", ncol=2, fontsize=7)
-    panel(a0, "(a)", x=-0.25)
+    a0.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, handlelength=1.2, columnspacing=1.2)
+    panel(a0, "(a)", x=-0.25, y=1.1)
 
     c = coefficients(R, "burgers_monte_carlo")
     rng = np.random.default_rng(0)
     for k, (meth, col, lab) in enumerate([("strong_stlsq", C_STRONG, "strong"), ("weak_stlsq", C_WEAK, "weak")]):
         v = c[c.method == meth].coef_uxx.values
         a1.plot(v, k + rng.uniform(-0.18, 0.18, v.size), "o", ms=2.6, color=col, alpha=0.75, mew=0)
-        a1.text(0.083 if k else 0.012, k + 0.42, f"{(v > 0).sum()}/{v.size} positive", va="center", fontsize=7,
-                color=col, ha="left")
+        # Each count is written on the row of its cloud: left of the weak
+        # estimates, right of the strong ones.
+        a1.text(0.064 if k else 0.006, k, f"{(v > 0).sum()}/{v.size} positive", va="center", fontsize=7.5,
+                color=col, ha="right" if k else "left")
     a1.axvline(0, color="k", lw=0.8)
     a1.axvline(0.075, color=C_TRUE, lw=0.8, ls="--")
-    a1.text(0.077, -0.42, r"$\nu=0.075$", ha="left", fontsize=7, color=C_TRUE)
+    a1.text(0.077, -0.42, r"$\nu=0.075$", ha="left", fontsize=7.5, color=C_TRUE)
     a1.set_yticks([0, 1], ["strong", "weak"])
     a1.set_ylim(-0.6, 1.8)
     a1.set_xlim(-0.012, 0.11)
     a1.set_xlabel(r"unprojected diffusion coefficient $\widehat{\xi}_{u_{xx}}$")
     a1.grid(axis="y", visible=False)
-    panel(a1, "(b)", x=-0.2)
+    panel(a1, "(b)", x=-0.2, y=1.1)
     save(fig, out, "fig11_cost_admissibility")
 
 
@@ -586,7 +617,7 @@ def fig12_vorticity(R: Path, out: Path) -> None:
     gs = fig.add_gridspec(2, 3)
     vmax = float(np.max(np.abs(W[-1])))
     field_axes = []
-    for k, (F, title) in enumerate([(W[-1], r"clean $\omega(x,y,T)$"), (W20[-1], r"noisy, $\sigma=0.20$")]):
+    for k, (F, title) in enumerate([(W[-1], "clean"), (W20[-1], r"$\sigma=0.20$")]):
         a = fig.add_subplot(gs[0, k])
         im = a.pcolormesh(x, y, F, cmap="RdBu_r", vmin=-vmax, vmax=vmax, shading="auto", rasterized=True)
         a.set_aspect("equal")
@@ -597,7 +628,7 @@ def fig12_vorticity(R: Path, out: Path) -> None:
         if k == 0:
             a.set_ylabel(r"$y$")
         a.grid(False)
-        panel(a, f"({'ab'[k]})", x=-0.3 if k == 0 else -0.1)
+        panel(a, f"({'ab'[k]})", x=-0.3 if k == 0 else -0.18)
         field_axes.append(a)
     fig.colorbar(im, ax=field_axes, shrink=0.85, pad=0.02, label=r"$\omega$")
 
@@ -620,7 +651,7 @@ def fig12_vorticity(R: Path, out: Path) -> None:
     a3.set_xlim(-1.25, 1.25)
     a3.grid(axis="y", visible=False)
     for yy, lab, col in [(-w, "reference", C_TRUE), (0.0, "strong", C_STRONG), (w, "weak", C_WEAK)]:
-        a3.text(0.06, yy, lab, va="center", ha="left", fontsize=7, color=col)
+        a3.text(0.06, yy, lab, va="center", ha="left", fontsize=7.5, color=col)
     panel(a3, "(c)", x=-0.42)
 
     a = fig.add_subplot(gs[1, 0])
@@ -636,7 +667,7 @@ def fig12_vorticity(R: Path, out: Path) -> None:
         a2.plot(sig, rate, marker=mk, color=col, label=lab)
     a.set_xlabel(r"noise level $\sigma$")
     a.set_ylabel(r"$E_\xi$ (median, IQR)")
-    a.legend(loc="center right", fontsize=7)
+    a.legend(loc="center right")
     a2.set_xlabel(r"noise level $\sigma$")
     a2.set_ylabel("exact support (%)")
     a2.set_ylim(-5, 105)
@@ -645,16 +676,19 @@ def fig12_vorticity(R: Path, out: Path) -> None:
 
     a4 = fig.add_subplot(gs[1, 2])
     a4.fill_between(sp.sigma, sp.nu_q25, sp.nu_q75, color=C_WEAK, alpha=0.22, lw=0)
-    a4.semilogy(sp.sigma, sp.nu_med, marker="o", color=C_WEAK, label=r"$\widehat{\nu}$")
+    a4.semilogy(sp.sigma, sp.nu_med, marker="o", color=C_WEAK)
     spur_lo = np.maximum(sp.sp_q25, 1e-6)
     a4.fill_between(sp.sigma, spur_lo, sp.sp_q75, color="0.5", alpha=0.25, lw=0)
-    a4.semilogy(sp.sigma, np.maximum(sp.sp_med, 1e-6), marker="D", ms=3.2, color="0.35", label=r"max spurious $|\widehat{\xi}_k|$")
+    a4.semilogy(sp.sigma, np.maximum(sp.sp_med, 1e-6), marker="D", ms=3.2, color="0.35")
     a4.axhline(8e-4, color="k", lw=0.7, ls="--")
-    a4.text(0.205, 6.4e-4, r"$\tau_s$", ha="right", va="top", fontsize=7)
+    # Curves labelled directly; the threshold is named in the right margin.
+    a4.text(1.03, 8e-4, r"$\tau_s$", transform=a4.get_yaxis_transform(), ha="left", va="center", fontsize=8)
+    a4.text(0.03, 1.5e-3, r"$\widehat{\nu}$", color=C_WEAK, ha="left", va="bottom", fontsize=8)
+    a4.text(0.045, 1.6e-4, "largest spurious\n" + r"$|\widehat{\xi}_k|$", color="0.3", ha="left", va="top",
+            fontsize=7.5, linespacing=1.1)
     a4.set_ylim(1e-5, 6e-3)
     a4.set_xlabel(r"noise level $\sigma$")
     a4.set_ylabel("weak coefficient size")
-    a4.legend(loc="lower right", fontsize=7, handlelength=1.4)
     panel(a4, "(f)", x=-0.42)
     save(fig, out, "fig12_vorticity")
 
@@ -720,10 +754,10 @@ def fig15_pod(R: Path, out: Path) -> None:
         ax.plot(a[-1, 0], a[-1, 1], "o", color=col, ms=3.5)
     a0 = (ref[0] - mean) @ modes
     ax.plot(a0[0], a0[1], "s", color="k", ms=3.5)
-    ax.annotate(r"$t=0$", xy=(a0[0], a0[1]), xytext=(6, -2), textcoords="offset points", fontsize=7)
+    ax.annotate(r"$t=0$", xy=(a0[0], a0[1]), xytext=(6, -2), textcoords="offset points", fontsize=7.5)
     ax.set_xlabel(r"POD coefficient $a_1(t)$")
     ax.set_ylabel(r"POD coefficient $a_2(t)$")
-    ax.legend(loc="best", fontsize=7)
+    ax.legend(loc="best")
     save(fig, out, "fig15_pod_phase")
 
 
