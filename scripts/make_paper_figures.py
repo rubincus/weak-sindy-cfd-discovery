@@ -290,7 +290,7 @@ def fig05_residual_conditioning(R: Path, out: Path) -> None:
         a.set_xticks([0, 0.01, 0.03, 0.05, 0.08])
         panel(a, lab, x=-0.22)
     a0.legend(loc="lower right")
-    a1.legend(loc="upper center", ncol=2, fontsize=6.8, columnspacing=0.8, handlelength=1.8)
+    a1.legend(loc="upper center", ncol=2, fontsize=7, columnspacing=0.8, handlelength=1.8)
     save(fig, out, "fig05_residual_conditioning")
 
 
@@ -307,22 +307,28 @@ def fig06_correlation(R: Path, out: Path) -> None:
         (assemble_strong_system(Ud, spec.grid, lib, methods["strong_stlsq"]).A, r"strong, $\sigma=0.05$"),
         (assemble_weak_system(Ud, spec.grid, lib, weak_cfg).A, r"weak, $\sigma=0.05$"),
     ]
-    fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 1.95), constrained_layout=True)
+    # The correlation matrix is symmetric with a unit diagonal, so only the strictly
+    # lower triangle is drawn: rows u, ..., u_xx against columns 1, ..., uu_x.
+    fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 2.05), constrained_layout=True)
     for k, (ax, (A, title)) in enumerate(zip(axes, mats)):
         n = np.linalg.norm(A, axis=0)
-        C = (A.T @ A) / np.outer(n, n)
-        im = ax.imshow(C, cmap="RdBu_r", vmin=-1, vmax=1)
-        for i in range(6):
-            for j in range(6):
-                if i != j:
-                    ax.text(j, i, f"{C[i, j]:.2f}".replace("-0.00", "0.00"), ha="center", va="center",
-                            fontsize=5.6, color="white" if abs(C[i, j]) > 0.6 else "black")
-        ax.set_xticks(range(6), TERMS, fontsize=7)
-        ax.set_yticks(range(6), TERMS if k == 0 else [], fontsize=7)
+        C = ((A.T @ A) / np.outer(n, n))[1:, :-1]
+        L = np.where(np.tril(np.ones_like(C, dtype=bool)), C, np.nan)
+        im = ax.imshow(L, cmap="RdBu_r", vmin=-1, vmax=1)
+        for i in range(5):
+            for j in range(i + 1):
+                v = 0.0 if abs(C[i, j]) < 0.005 else C[i, j]
+                ax.text(j, i, f"{v:.2f}".replace("-", "−"), ha="center", va="center",
+                        fontsize=7, color="white" if abs(v) > 0.6 else "black")
+        ax.set_xticks(range(5), TERMS[:-1], fontsize=7.5)
+        ax.set_yticks(range(5), TERMS[1:] if k == 0 else [], fontsize=7.5)
+        for s in ("top", "right"):
+            ax.spines[s].set_visible(False)
+        ax.tick_params(length=0)
         ax.grid(False)
         ax.set_title(title, pad=3)
         panel(ax, f"({'abc'[k]})", x=-0.3 if k == 0 else -0.08)
-    fig.colorbar(im, ax=axes, shrink=0.9, pad=0.015, label=r"$\rho_{jk}$")
+    fig.colorbar(im, ax=axes, shrink=0.85, pad=0.015, label=r"$\rho_{jk}$")
     save(fig, out, "fig06_library_correlation")
 
 
@@ -495,9 +501,9 @@ def fig10_noise_models_rollout(R: Path, out: Path) -> None:
         if not ok.all():
             tb = t[ok][-1]
             a1.plot(tb, min(err[ok][-1], 30), "x", color=col, ms=6, mew=1.4)
-            a1.text(tb + 0.1, 1.0, f"blow-up\nat $t={tb:.2f}$", fontsize=7, color=col, ha="left", va="center")
+            a1.text(tb - 0.12, 4.0, f"blow-up\nat $t={tb:.2f}$", fontsize=7, color=col, ha="right", va="center")
     a1.axvspan(0, 1.2, color="0.88", lw=0, zorder=0)
-    a1.text(0.6, 15, "fit window", ha="center", va="center", fontsize=6.8, color="0.3")
+    a1.text(0.6, 15, "fit window", ha="center", va="center", fontsize=7, color="0.3")
     a1.set_xlim(0, 3)
     a1.set_ylim(1e-4, 5e1)
     a1.set_xlabel(r"$t$")
@@ -614,7 +620,7 @@ def fig12_vorticity(R: Path, out: Path) -> None:
     a3.set_xlim(-1.25, 1.25)
     a3.grid(axis="y", visible=False)
     for yy, lab, col in [(-w, "reference", C_TRUE), (0.0, "strong", C_STRONG), (w, "weak", C_WEAK)]:
-        a3.text(0.06, yy, lab, va="center", ha="left", fontsize=6.8, color=col)
+        a3.text(0.06, yy, lab, va="center", ha="left", fontsize=7, color=col)
     panel(a3, "(c)", x=-0.42)
 
     a = fig.add_subplot(gs[1, 0])
@@ -648,7 +654,7 @@ def fig12_vorticity(R: Path, out: Path) -> None:
     a4.set_ylim(1e-5, 6e-3)
     a4.set_xlabel(r"noise level $\sigma$")
     a4.set_ylabel("weak coefficient size")
-    a4.legend(loc="lower right", fontsize=6.6, handlelength=1.4)
+    a4.legend(loc="lower right", fontsize=7, handlelength=1.4)
     panel(a4, "(f)", x=-0.42)
     save(fig, out, "fig12_vorticity")
 
