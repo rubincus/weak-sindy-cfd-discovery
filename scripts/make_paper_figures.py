@@ -621,11 +621,14 @@ def fig12_vorticity(R: Path, out: Path) -> None:
     sp = ns2d_spurious(R, mc_names, "weak_stlsq_ns2d")
 
     fig = plt.figure(figsize=(WIDTH, 3.7), constrained_layout=True)
-    gs = fig.add_gridspec(2, 3)
+    outer = fig.add_gridspec(2, 1)
+    top = outer[0].subgridspec(1, 3)
+    # The bottom row gives panel (f) more width, so that its legend fits inside.
+    bottom = outer[1].subgridspec(1, 3, width_ratios=[1.0, 0.85, 1.3])
     vmax = float(np.max(np.abs(W[-1])))
     field_axes = []
     for k, (F, title) in enumerate([(W[-1], "clean"), (W20[-1], r"$\sigma=0.20$")]):
-        a = fig.add_subplot(gs[0, k])
+        a = fig.add_subplot(top[0, k])
         im = a.pcolormesh(x, y, F, cmap="RdBu_r", vmin=-vmax, vmax=vmax, shading="auto", rasterized=True)
         a.set_aspect("equal")
         a.set_title(title, pad=3)
@@ -639,7 +642,7 @@ def fig12_vorticity(R: Path, out: Path) -> None:
         field_axes.append(a)
     fig.colorbar(im, ax=field_axes, shrink=0.85, pad=0.02, label=r"$\omega$")
 
-    a3 = fig.add_subplot(gs[0, 2])
+    a3 = fig.add_subplot(top[0, 2])
     terms = [("coef_uomega_x", r"$u\omega_x$", 1.0), ("coef_vomega_y", r"$v\omega_y$", 1.0),
              ("coef_lap_omega", r"$10^3\Delta\omega$", 1e3)]
     sel = coef[np.isclose(coef.sigma, 0.05)]
@@ -661,8 +664,8 @@ def fig12_vorticity(R: Path, out: Path) -> None:
         a3.text(0.06, yy, lab, va="center", ha="left", fontsize=7.5, color=col)
     panel(a3, "(c)", x=-0.42)
 
-    a = fig.add_subplot(gs[1, 0])
-    a2 = fig.add_subplot(gs[1, 1])
+    a = fig.add_subplot(bottom[0, 0])
+    a2 = fig.add_subplot(bottom[0, 1])
     for meth, col, lab, mk in [("strong_stlsq_ns2d", C_STRONG, "strong", "s"), ("weak_stlsq_ns2d", C_WEAK, "weak", "o")]:
         s0 = single[(single.method == meth) & np.isclose(single.sigma, 0.0)]
         g = mc[mc.method == meth]
@@ -681,18 +684,18 @@ def fig12_vorticity(R: Path, out: Path) -> None:
     panel(a, "(d)", x=-0.42)
     panel(a2, "(e)", x=-0.36)
 
-    a4 = fig.add_subplot(gs[1, 2])
+    a4 = fig.add_subplot(bottom[0, 2])
     a4.fill_between(sp.sigma, sp.nu_q25, sp.nu_q75, color=C_WEAK, alpha=0.22, lw=0)
-    a4.semilogy(sp.sigma, sp.nu_med, marker="o", color=C_WEAK)
+    a4.semilogy(sp.sigma, sp.nu_med, marker="o", color=C_WEAK, label=r"$\widehat{\nu}$")
     spur_lo = np.maximum(sp.sp_q25, 1e-6)
     a4.fill_between(sp.sigma, spur_lo, sp.sp_q75, color="0.5", alpha=0.25, lw=0)
-    a4.semilogy(sp.sigma, np.maximum(sp.sp_med, 1e-6), marker="D", ms=3.2, color="0.35")
+    a4.semilogy(sp.sigma, np.maximum(sp.sp_med, 1e-6), marker="D", ms=3.2, color="0.35",
+                label="largest spurious\n" + r"$|\widehat{\xi}_k|$")
     a4.axhline(8e-4, color="k", lw=0.7, ls="--")
-    # Curves labelled directly; the threshold is named in the right margin.
+    # Medians with interquartile bands, named in a legend placed in the empty
+    # lower part of the panel; the threshold is named in the right margin.
     a4.text(1.03, 8e-4, r"$\tau_s$", transform=a4.get_yaxis_transform(), ha="left", va="center", fontsize=8)
-    a4.text(0.03, 1.5e-3, r"$\widehat{\nu}$", color=C_WEAK, ha="left", va="bottom", fontsize=8)
-    a4.text(0.045, 1.6e-4, "largest spurious\n" + r"$|\widehat{\xi}_k|$", color="0.3", ha="left", va="top",
-            fontsize=7.5, linespacing=1.1)
+    a4.legend(loc="lower right", handlelength=1.3, borderaxespad=0.3, labelspacing=0.4)
     a4.set_ylim(1e-5, 6e-3)
     a4.set_xlabel(r"noise level $\sigma$")
     a4.set_ylabel("weak coefficient size")

@@ -39,7 +39,8 @@ identification:
       normalize_columns: true
       max_iter: 12
       test_functions:
-        family: compact_cosine
+        family: poly_bump
+        p: 4
         ax: 0.90
         at: 0.22
         nxc: 14
@@ -53,7 +54,8 @@ identification:
       normalize_columns: true
       max_iter: 100
       test_functions:
-        family: compact_cosine
+        family: poly_bump
+        p: 4
         ax: 0.90
         at: 0.22
         nxc: 14
@@ -70,7 +72,8 @@ identification:
       probability_threshold: 0.60
       seed: 20260612
       test_functions:
-        family: compact_cosine
+        family: poly_bump
+        p: 4
         ax: 0.90
         at: 0.22
         nxc: 14
