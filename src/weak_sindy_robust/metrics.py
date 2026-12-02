@@ -57,6 +57,20 @@ def condition_number_subset(A: np.ndarray, support: set[int]) -> float:
         return float("inf")
 
 
+def condition_number_subset_scaled(A: np.ndarray, support: set[int]) -> float:
+    """Return the condition number of the active columns after unit-norm column scaling."""
+    if not support:
+        return float("nan")
+    cols = sorted(support)
+    B = A[:, cols]
+    norms = np.linalg.norm(B, axis=0)
+    norms[norms == 0.0] = 1.0
+    try:
+        return float(np.linalg.cond(B / norms))
+    except np.linalg.LinAlgError:
+        return float("inf")
+
+
 def kinetic_energy(U: np.ndarray, dx: float) -> np.ndarray:
     """Return kinetic energy 0.5 integral u^2 dx for each time."""
     return 0.5 * np.sum(U**2, axis=1) * dx

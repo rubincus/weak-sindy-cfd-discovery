@@ -11,7 +11,7 @@ from weak_sindy_robust.differentiators import FourierSpectral1D, FourierSpectral
 from weak_sindy_robust.grids import Grid1D, Grid2D
 from weak_sindy_robust.libraries import BurgersBaseLibrary, BurgersLargeLibrary, NS2DVorticityLibrary
 from weak_sindy_robust.test_functions import (
-    CompactCosineTestFunctionFamily,
+    SeparableTestFunctionFamily,
     TensorProductTestFunctionConfig,
     compact_cosine,
     compact_cosine_d1,
@@ -67,7 +67,7 @@ def assemble_weak_burgers_base_system(
     if library.names != ["1", "u", "u2", "ux", "uux", "uxx"]:
         raise NotImplementedError("Weak assembly is implemented for burgers_base only.")
 
-    family = CompactCosineTestFunctionFamily(grid, test_cfg)
+    family = SeparableTestFunctionFamily(grid, test_cfg)
     xc, tc = family.centers()
     rows_G: list[list[float]] = []
     rows_b: list[float] = []
@@ -130,7 +130,7 @@ def assemble_weak_burgers_large_system(
     ]:
         raise NotImplementedError("Weak large-library assembly is implemented for burgers_large only.")
 
-    family = CompactCosineTestFunctionFamily(grid, test_cfg)
+    family = SeparableTestFunctionFamily(grid, test_cfg)
     xc, tc = family.centers()
     rows_G: list[list[float]] = []
     rows_b: list[float] = []

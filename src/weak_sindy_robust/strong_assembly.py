@@ -17,22 +17,22 @@ def time_derivative_gradient(U: np.ndarray, grid: Grid1D) -> np.ndarray:
 
 
 def smooth_temporal(U: np.ndarray, window_length: int = 9, polyorder: int = 3) -> np.ndarray:
-    """Smooth along time using Savitzky-Golay when available, otherwise moving average."""
+    """Smooth along time with a Savitzky-Golay filter (SciPy is required).
+
+    The baseline is defined as Savitzky-Golay smoothing, so no substitute filter
+    is used when SciPy is missing: a silent fallback would change the reported
+    baseline without notice.
+    """
     window_length = int(max(3, window_length))
     if window_length % 2 == 0:
         window_length += 1
     try:
         from scipy.signal import savgol_filter  # type: ignore
-
-        return savgol_filter(U, window_length=window_length, polyorder=polyorder, axis=0, mode="interp")
-    except Exception:
-        radius = window_length // 2
-        pad_width = [(radius, radius)] + [(0, 0)] * (U.ndim - 1)
-        padded = np.pad(U, pad_width, mode="edge")
-        out = np.empty_like(U)
-        for i in range(U.shape[0]):
-            out[i] = np.mean(padded[i : i + window_length], axis=0)
-        return out
+    except ImportError as exc:
+        raise ImportError(
+            "The Savitzky-Golay baseline requires SciPy; install it with 'pip install scipy'."
+        ) from exc
+    return savgol_filter(U, window_length=window_length, polyorder=polyorder, axis=0, mode="interp")
 
 
 def spectral_lowpass(U: np.ndarray, keep_fraction: float = 0.50) -> np.ndarray:

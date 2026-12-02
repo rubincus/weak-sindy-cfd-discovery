@@ -16,6 +16,7 @@ from weak_sindy_robust.libraries import library_from_config
 from weak_sindy_robust.metrics import (
     coefficient_error,
     condition_number_subset,
+    condition_number_subset_scaled,
     energy_violation_rate,
     rmse,
     support_from_coefficients,
@@ -244,6 +245,7 @@ class ExperimentRunner:
             **rollout_metrics,
             **support_metrics,
             "condition_true_support": condition_number_subset(system.A, true_support),
+            "condition_true_support_scaled": condition_number_subset_scaled(system.A, true_support),
             "condition_identified_support": condition_number_subset(system.A, selected_support),
             "runtime_assembly_sec": assembly_timer.elapsed_sec,
             "runtime_fit_sec": fit_timer.elapsed_sec,

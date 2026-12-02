@@ -82,10 +82,36 @@ python scripts/run_experiment.py --config configs/ns2d_vorticity_minimal.yaml
 python scripts/run_experiment.py --config configs/ns2d_vorticity_monte_carlo.yaml
 ```
 
+Run the experiments added in the first revision of the article (single
+noise realizations with stored fields, noise up to the signal standard
+deviation, three test-function families, and high-noise vorticity trials):
+
+```bash
+python scripts/run_experiment.py --config configs/burgers_noise_sweep.yaml
+python scripts/run_experiment.py --config configs/burgers_monte_carlo_high_noise.yaml
+python scripts/run_experiment.py --config configs/burgers_test_function_families_clean.yaml
+python scripts/run_experiment.py --config configs/burgers_test_function_families.yaml
+python scripts/run_experiment.py --config configs/burgers_hyperparameter_sweep.yaml
+python scripts/run_experiment.py --config configs/burgers_physical_constraints.yaml
+python scripts/run_experiment.py --config configs/ns2d_vorticity_monte_carlo_high_noise.yaml
+```
+
 Outputs are written to `results/<experiment_name>/` and include resolved
 configuration files, run manifests, coefficient tables, support tables, metrics,
 runtime diagnostics, rollouts, and generated figures when `matplotlib` is
 available.
+
+## Figures of the Article
+
+After the experiments above have been run, every figure of the article is
+regenerated from the stored results by
+
+```bash
+python scripts/make_paper_figures.py --results results --out results/paper_figures
+```
+
+The figures are written as vector PDF files sized for the 5-inch text width of
+the journal template. A single figure can be regenerated with `--only N`.
 
 ## Experiment Map
 
@@ -100,14 +126,23 @@ available.
 | `burgers_cost_scaling.yaml` | Measure assembly, fit, rollout, and memory cost for different weak test counts. |
 | `ns2d_vorticity_minimal.yaml` | Run the periodic 2D vorticity support-recovery stress test. |
 | `ns2d_vorticity_monte_carlo.yaml` | Run 30 repeated noisy 2D vorticity trials at `sigma=0.02` and `sigma=0.05`. |
+| `burgers_noise_sweep.yaml` | Single realizations (seed 777) at `sigma` from 0 to 0.08, with stored fields for the figures. |
+| `burgers_monte_carlo_high_noise.yaml` | 30 repeated Burgers trials per level at `sigma` from 0.10 to 1.00. |
+| `burgers_test_function_families.yaml` | Compare raised-cosine, polynomial, and infinitely differentiable bump kernels at `sigma` from 0.01 to 1.00. |
+| `burgers_test_function_families_clean.yaml` | The same kernel comparison on clean data. |
+| `burgers_hyperparameter_sweep.yaml` | Sparsity-threshold and half-width sensitivity at `sigma=0.05`. |
+| `burgers_physical_constraints.yaml` | Weak variants with and without the non-negative-diffusion projection at `sigma=0.05`. |
+| `ns2d_vorticity_monte_carlo_high_noise.yaml` | 30 repeated 2D vorticity trials at `sigma=0.10` and `sigma=0.20`. |
 
 ## Main Methods
 
-- Strong-form STLSQ, temporal smoothing, spectral filtering, ridge-STLSQ, SR3,
-  and ElasticNet baselines.
-- Weak STLSQ, weak SR3, and weak stability selection using compact cosine test
-  functions.
-- Declared positive-diffusion projection diagnostics for admissibility checks.
+- Strong-form STLSQ, Savitzky-Golay smoothing (window of 9 samples, cubic
+  polynomial; requires SciPy), spectral filtering, ridge-STLSQ, SR3, and
+  ElasticNet baselines.
+- Weak STLSQ, weak SR3, and weak stability selection using compact test
+  functions: raised cosine (default), piecewise polynomial `(1 - s^2/a^2)^p`,
+  and the infinitely differentiable bump `exp(1 - 1/(1 - s^2/a^2))`.
+- Declared non-negative-diffusion projection diagnostics for admissibility checks.
 - Enlarged-library support tests for Burgers dynamics.
 - Periodic two-dimensional vorticity identification with strong and weak
   operators.
@@ -126,8 +161,10 @@ regression, weak assembly, metrics, and reproducibility.
 ## Reproducibility Notes
 
 - The default rollout policy uses raw identified coefficients.
-- Positive-diffusion projection variants are reported explicitly and are not
-  silent rollout repairs.
+- Non-negative-diffusion projection variants are reported explicitly and are
+  not silent rollout repairs.
+- Monte Carlo realization `r` uses the noise seed `seed_start + r` (1000 for
+  Burgers, 3000 for vorticity); single-realization experiments use seed 777.
 - Random seeds and resolved configurations are stored with each run.
 - Generated results and figures are reproducible from the scripts and configs.
 - Generated outputs are ignored by git; keep permanent numerical artifacts in

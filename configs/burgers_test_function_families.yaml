@@ -1,0 +1,59 @@
+experiment:
+  name: burgers_test_function_families
+  output_dir: results/burgers_test_function_families
+  seed_master: 20260612
+  save_arrays: false
+  save_figures: false
+
+monte_carlo:
+  enabled: true
+  n_repeats: 30
+  seed_start: 1000
+
+noise:
+  sweep:
+    type: gaussian_iid
+    sigmas: [0.01, 0.03, 0.05, 0.08, 0.10, 0.20, 0.30, 0.50, 0.75, 1.00]
+
+identification:
+  methods:
+    - name: weak_stlsq_cosine
+      formulation: weak
+      regressor: stlsq
+      lambda: 0.1
+      normalize_columns: true
+      max_iter: 12
+      test_functions:
+        family: compact_cosine
+        ax: 0.90
+        at: 0.22
+        nxc: 14
+        ntc: 10
+        center_policy: interior_uniform
+    - name: weak_stlsq_poly4
+      formulation: weak
+      regressor: stlsq
+      lambda: 0.1
+      normalize_columns: true
+      max_iter: 12
+      test_functions:
+        family: poly_bump
+        ax: 0.90
+        at: 0.22
+        nxc: 14
+        ntc: 10
+        center_policy: interior_uniform
+        p: 4
+    - name: weak_stlsq_expbump
+      formulation: weak
+      regressor: stlsq
+      lambda: 0.1
+      normalize_columns: true
+      max_iter: 12
+      test_functions:
+        family: exp_bump
+        ax: 0.90
+        at: 0.22
+        nxc: 14
+        ntc: 10
+        center_policy: interior_uniform
